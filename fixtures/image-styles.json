@@ -1,0 +1,23 @@
+[
+  {
+    "input": "width: 300px; height: auto; cursor: pointer; margin: 0 auto 0 0;",
+    "expected": { "width": "300px", "height": "auto", "margin": "0 auto 0 0" }
+  },
+  { "input": "display: flex; margin: 0;", "expected": { "display": "flex", "margin": "0" } },
+  {
+    "input": "width: calc(1px); background: url(x); float: left; display: none",
+    "expected": { "float": "left" }
+  },
+  {
+    "input": "WIDTH: 50%; Max-Width: 100vw; display: Inline-Block; padding: 1.5rem -2em",
+    "expected": { "width": "50%", "max-width": "100vw", "display": "Inline-Block", "padding": "1.5rem -2em" }
+  },
+  { "input": "width: 1px; width: 2px", "expected": { "width": "2px" } },
+  { "input": "width: 1px; width: nope", "expected": { "width": "1px" } },
+  { "input": "width: ; height:; margin", "expected": {} },
+  { "input": "width: 1px\" onload=\"x", "expected": {} },
+  { "input": "constructor: x; __proto__: x; toString: x", "expected": {} },
+  { "input": "", "expected": {} },
+  { "input": null, "expected": {} },
+  { "input": 12, "expected": {} }
+]

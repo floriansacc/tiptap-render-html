@@ -1,12 +1,21 @@
 // isomorphic: plain dompurify needs a DOM, and the html is also rendered on the server (Nuxt SSR)
 import DOMPurify from "isomorphic-dompurify";
+import {
+  IMAGE_SCHEMES,
+  LINK_SCHEMES,
+  getYoutubeVideoId,
+  sanitizeColor,
+  sanitizeImageStyle,
+  sanitizeUrl,
+  toPositiveNumber,
+} from "./values.js";
 
 /*
  * Renders the tiptap JSON of a blog / notice / faq to HTML, shown with `v-html`.
  *
  * The JSON comes from the database: it can hold anything, not only what the editor produces.
  * So nothing from `attrs` is trusted:
- * - every value is escaped, and checked against what the editor can produce (allowlists, numbers, url protocols)
+ * - every value is escaped, and checked against what the editor can produce (allowlists, numbers, url schemes: src/values.ts)
  * - the final HTML goes through DOMPurify as a second layer, in case the renderer misses something
  */
 
@@ -30,131 +39,9 @@ function getAlignStyle(node: any): string {
     : "";
 }
 
-/** A positive number, or null (also for "", null, "100px", "1\" onload=..."...) */
-function toPositiveNumber(value: unknown): number | null {
-  if (value == null || value === "") return null;
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-// hex, rgb(a), hsl(a) or a named color. No other css function (url(), var()...) and no `;` to add a property
-const CSS_COLOR =
-  /^(#[0-9a-f]{3,8}|rgba?\([\d.%\s,/]+\)|hsla?\([\d.%\s,/deg]+\)|[a-z]+)$/i;
-
-function sanitizeColor(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const color = value.trim();
-  return CSS_COLOR.test(color) ? color : null;
-}
-
-const LINK_PROTOCOLS = ["http:", "https:", "mailto:", "tel:"];
-const IMAGE_PROTOCOLS = ["http:", "https:"];
-
-/**
- * The url if its protocol is allowed (or if it's relative), null otherwise (`javascript:`, `vbscript:`, `data:`...).
- * Browsers ignore whitespace and control characters inside a protocol (`java\tscript:` runs), so the
- * protocol is read without them.
- */
-function sanitizeUrl(
-  value: unknown,
-  protocols: string[],
-  { allowDataImage = false } = {},
-): string | null {
-  if (typeof value !== "string") return null;
-  const url = value.trim();
-  const compact = url.replace(/[\u0000- \u007f]/g, "");
-  if (!compact) return null;
-
-  // pasted images can be inlined as base64, a data image can't run script inside an <img>
-  if (allowDataImage && /^data:image\//i.test(compact)) return url;
-
-  const protocol = compact.match(/^([a-z][a-z\d+.-]*):/i)?.[1];
-  if (protocol === undefined) return url; // relative url: /path, #anchor, ?query, //host
-  return protocols.includes(`${protocol.toLowerCase()}:`) ? url : null;
-}
-
-const YOUTUBE_HOSTS = [
-  "youtube.com",
-  "www.youtube.com",
-  "m.youtube.com",
-  "youtu.be",
-  "youtube-nocookie.com",
-  "www.youtube-nocookie.com",
-];
-
-/** The video id of a youtube url (watch, youtu.be, embed, shorts, live), null if it's not one */
-function getYoutubeVideoId(src: unknown): string | null {
-  if (typeof src !== "string") return null;
-
-  let url: URL;
-  try {
-    url = new URL(src.trim());
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-
-  const host = url.hostname.toLowerCase();
-  if (!YOUTUBE_HOSTS.includes(host)) return null;
-
-  let id: string | null;
-  if (host === "youtu.be") id = url.pathname.slice(1);
-  else if (url.pathname === "/watch") id = url.searchParams.get("v");
-  else
-    id = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1] ?? null;
-
-  return id && /^[\w-]{1,64}$/.test(id) ? id : null;
-}
-
 // exactly what the youtube case renders, checked again by DOMPurify on every iframe
 const YOUTUBE_EMBED_URL =
   /^https:\/\/www\.youtube\.com\/embed\/[\w-]{1,64}(\?start=\d+)?$/;
-
-const CSS_DIMENSION = /^(-?\d+(\.\d+)?(px|em|rem|%|vw|vh)|0|auto)$/i;
-const isDimensions = (value: string) =>
-  value.split(/\s+/).every((token) => CSS_DIMENSION.test(token));
-const isOneOf =
-  (...allowed: string[]) =>
-  (value: string) =>
-    allowed.includes(value.toLowerCase());
-
-// the properties tiptap-extension-resize-image writes in `wrapperStyle` / `containerStyle`
-// (its editor only properties, like `cursor`, are dropped)
-const IMAGE_STYLE_PROPERTIES: Record<string, (value: string) => boolean> = {
-  width: isDimensions,
-  height: isDimensions,
-  "max-width": isDimensions,
-  display: isOneOf("block", "inline-block", "inline", "flex"),
-  float: isOneOf("left", "right", "none"),
-  margin: isDimensions,
-  "margin-top": isDimensions,
-  "margin-right": isDimensions,
-  "margin-bottom": isDimensions,
-  "margin-left": isDimensions,
-  padding: isDimensions,
-  "padding-top": isDimensions,
-  "padding-right": isDimensions,
-  "padding-bottom": isDimensions,
-  "padding-left": isDimensions,
-};
-
-/** Rebuilds a style string with only the allowed properties, and values matching their check */
-function sanitizeImageStyle(value: unknown): string {
-  if (typeof value !== "string") return "";
-
-  const declarations: string[] = [];
-  for (const declaration of value.split(";")) {
-    const colon = declaration.indexOf(":");
-    if (colon === -1) continue;
-
-    const property = declaration.slice(0, colon).trim().toLowerCase();
-    const propertyValue = declaration.slice(colon + 1).trim();
-    const isValid = IMAGE_STYLE_PROPERTIES[property];
-    if (isValid && propertyValue && isValid(propertyValue))
-      declarations.push(`${property}: ${propertyValue};`);
-  }
-  return declarations.join(" ");
-}
 
 // --- rendering ------------------------------------------------------------
 
@@ -188,7 +75,7 @@ function renderText(node: any): string {
   const linkMark = marks.find((m) => m?.type === "link");
   // a link with a blocked url (javascript:...) is rendered as plain text
   const href = linkMark
-    ? sanitizeUrl(linkMark.attrs?.href, LINK_PROTOCOLS)
+    ? sanitizeUrl(linkMark.attrs?.href, LINK_SCHEMES)
     : null;
   if (href) {
     const target = linkMark.attrs?.target === "_self" ? "_self" : "_blank";
@@ -249,7 +136,7 @@ function renderNode(node: any): string {
 
     // plain tiptap image, created when pasting content with <img> (ex: external page, badges)
     case "image": {
-      const src = sanitizeUrl(node.attrs?.src, IMAGE_PROTOCOLS, {
+      const src = sanitizeUrl(node.attrs?.src, IMAGE_SCHEMES, {
         allowDataImage: true,
       });
       if (!src) return "";
@@ -270,7 +157,7 @@ function renderNode(node: any): string {
     }
 
     case "imageResize": {
-      const src = sanitizeUrl(node.attrs?.src, IMAGE_PROTOCOLS, {
+      const src = sanitizeUrl(node.attrs?.src, IMAGE_SCHEMES, {
         allowDataImage: true,
       });
       if (!src) return "";
@@ -287,8 +174,13 @@ function renderNode(node: any): string {
     case "bulletList":
       return `<ul>${renderChildren(node)}</ul>`;
 
-    case "orderedList":
-      return `<ol>${renderChildren(node)}</ol>`;
+    case "orderedList": {
+      // tiptap stores the first number as `start` (1 by default), the html default too
+      const start = node.attrs?.start;
+      const startAttr =
+        Number.isSafeInteger(start) && start !== 1 ? ` start="${start}"` : "";
+      return `<ol${startAttr}>${renderChildren(node)}</ol>`;
+    }
 
     case "listItem":
       return `<li>${renderChildren(node)}</li>`;
@@ -351,11 +243,24 @@ export function renderBlogContent(json: string): string {
   return sanitizeHtml(renderNode(JSON.parse(json)));
 }
 
+/** The `src` of every image (`image`, `imageResize`), as stored: not checked like when rendered */
+// the JSON can hold anything: a node is an object, not null, a string or an array
+function isNode(node: unknown): node is Record<string, any> {
+  return typeof node === "object" && node !== null && !Array.isArray(node);
+}
+
 export function extractImageUrls(node: any): string[] {
+  if (!isNode(node)) return [];
+
   const urls: string[] = [];
-  if ((node.type === "image" || node.type === "imageResize") && node.attrs?.src)
-    urls.push(node.attrs.src);
-  if (node.content) {
+  const src = node.attrs?.src;
+  if (
+    (node.type === "image" || node.type === "imageResize") &&
+    typeof src === "string" &&
+    src
+  )
+    urls.push(src);
+  if (Array.isArray(node.content)) {
     for (const child of node.content) urls.push(...extractImageUrls(child));
   }
   return urls;
@@ -380,9 +285,11 @@ const NON_CONTENT_NODE_TYPES = [
  * `attrs` can't be used as a signal: TextAlign adds `{ textAlign: null }` to every paragraph, even empty ones.
  */
 export function hasVisibleContent(node: any): boolean {
-  if (!node) return false;
-  if (node.type === "text") return (node.text ?? "").trim().length > 0;
-  if (node.content?.length) return node.content.some(hasVisibleContent);
+  if (!isNode(node)) return false;
+  if (node.type === "text")
+    return typeof node.text === "string" && node.text.trim().length > 0;
+  if (Array.isArray(node.content) && node.content.length)
+    return node.content.some(hasVisibleContent);
 
   return !NON_CONTENT_NODE_TYPES.includes(node.type);
 }

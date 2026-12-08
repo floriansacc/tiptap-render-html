@@ -1,0 +1,32 @@
+{
+  "description": "A textStyle color as 0xAARRGGBB (hex string), or null when it isn't one. Parsed by Dart only: the JS renderer passes the color to the browser. The JS test checks that every color Dart reads is kept by the JS renderer too.",
+  "cases": [
+    { "input": "#f2545b", "expected": "fff2545b" },
+    { "input": "#FFF", "expected": "ffffffff" },
+    { "input": "#f008", "expected": "88ff0000" },
+    { "input": "#ff000080", "expected": "80ff0000" },
+    { "input": "#12345", "expected": null },
+    { "input": "#1234567", "expected": null },
+    { "input": "rgb(46, 46, 46)", "expected": "ff2e2e2e" },
+    { "input": "rgba(0,0,0,0.5)", "expected": "80000000" },
+    { "input": "rgb(255 0 0 / 50%)", "expected": "80ff0000" },
+    { "input": "rgb(100%, 0%, 0%)", "expected": "ffff0000" },
+    { "input": "rgb(300, 0, 0)", "expected": "ffff0000" },
+    { "input": "hsl(120, 100%, 50%)", "expected": "ff00ff00" },
+    { "input": "hsla(0deg 100% 50% / .5)", "expected": "80ff0000" },
+    { "input": "hsl(240, 100%, 25%)", "expected": "ff000080" },
+    { "input": "hsl(120, 100, 50)", "expected": null },
+    { "input": "red", "expected": "ffff0000" },
+    { "input": "RebeccaPurple", "expected": "ff663399" },
+    { "input": " blue ", "expected": "ff0000ff" },
+    { "input": "transparent", "expected": "00000000" },
+    { "input": "notacolor", "expected": null },
+    { "input": "", "expected": null },
+    { "input": "url(x)", "expected": null },
+    { "input": "red; background: x", "expected": null },
+    { "input": "var(--a)", "expected": null },
+    { "input": "rgb(1,2)", "expected": null },
+    { "input": null, "expected": null },
+    { "input": 12, "expected": null }
+  ]
+}

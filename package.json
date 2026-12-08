@@ -1,14 +1,14 @@
 {
   "name": "tiptap-render-html",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Render Tiptap JSON content to HTML.",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
     }
   },
   "files": [
@@ -24,6 +24,7 @@
   "homepage": "https://github.com/floriansacc/tiptap-render-html#readme",
   "scripts": {
     "build": "tsc",
+    "test": "tsc && node --test \"test/**/*.test.js\"",
     "prepare": "npm run build",
     "prepublishOnly": "npm run build"
   },

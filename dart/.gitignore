@@ -1,0 +1,3 @@
+.dart_tool/
+# a package, not an app: its users resolve their own versions
+pubspec.lock

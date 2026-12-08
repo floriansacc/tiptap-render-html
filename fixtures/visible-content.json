@@ -1,0 +1,77 @@
+[
+  { "description": "nothing", "input": null, "expected": false },
+  { "description": "not a node", "input": "hello", "expected": false },
+  { "description": "an array", "input": [{ "type": "horizontalRule" }], "expected": false },
+  { "description": "empty doc", "input": { "type": "doc" }, "expected": false },
+  { "description": "empty content", "input": { "type": "doc", "content": [] }, "expected": false },
+  {
+    "description": "empty paragraphs, with the textAlign attrs the editor adds",
+    "input": {
+      "type": "doc",
+      "content": [
+        { "type": "paragraph", "attrs": { "textAlign": null } },
+        { "type": "paragraph", "attrs": { "textAlign": null }, "content": [] }
+      ]
+    },
+    "expected": false
+  },
+  {
+    "description": "blank text, hard break, empty heading and list",
+    "input": {
+      "type": "doc",
+      "content": [
+        { "type": "paragraph", "content": [{ "type": "text", "text": "  \n\t " }, { "type": "hardBreak" }] },
+        { "type": "heading", "attrs": { "level": 2 } },
+        { "type": "bulletList", "content": [{ "type": "listItem", "content": [{ "type": "paragraph" }] }] },
+        { "type": "orderedList", "attrs": { "start": 3 } },
+        { "type": "blockquote" },
+        { "type": "codeBlock" }
+      ]
+    },
+    "expected": false
+  },
+  {
+    "description": "an upload still pending",
+    "input": { "type": "doc", "content": [{ "type": "imageUpload" }] },
+    "expected": false
+  },
+  {
+    "description": "text",
+    "input": { "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "hi" }] }] },
+    "expected": true
+  },
+  {
+    "description": "nested text in a list",
+    "input": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "orderedList",
+          "content": [
+            { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": " x " }] }] }
+          ]
+        }
+      ]
+    },
+    "expected": true
+  },
+  { "description": "image", "input": { "type": "doc", "content": [{ "type": "image", "attrs": { "src": "https://a.com/a.png" } }] }, "expected": true },
+  { "description": "youtube", "input": { "type": "doc", "content": [{ "type": "youtube", "attrs": { "src": "https://youtu.be/abc" } }] }, "expected": true },
+  { "description": "horizontal rule", "input": { "type": "doc", "content": [{ "type": "horizontalRule" }] }, "expected": true },
+  { "description": "unknown node", "input": { "type": "doc", "content": [{ "type": "somethingNew" }] }, "expected": true },
+  {
+    "description": "text that isn't a string",
+    "input": { "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": 12 }] }] },
+    "expected": false
+  },
+  {
+    "description": "content that isn't a list",
+    "input": { "type": "paragraph", "content": "hello" },
+    "expected": false
+  },
+  {
+    "description": "null and strings among the children",
+    "input": { "type": "doc", "content": [null, "x", { "type": "paragraph" }] },
+    "expected": false
+  }
+]

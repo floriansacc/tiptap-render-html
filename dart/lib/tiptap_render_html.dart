@@ -1,0 +1,7 @@
+/// The value checks of the tiptap-render-html JS renderer, for a Dart or
+/// Flutter renderer of the same Tiptap JSON. Pure Dart: no Flutter dependency.
+library;
+
+export 'src/content.dart' show extractImageUrls, hasVisibleContent;
+export 'src/css_named_colors.dart' show cssNamedColors;
+export 'src/rich_text_values.dart' show RichTextValues;

@@ -1,0 +1,44 @@
+[
+  { "description": "nothing", "input": null, "expected": [] },
+  { "description": "not a node", "input": "https://a.com/a.png", "expected": [] },
+  { "description": "no image", "input": { "type": "doc", "content": [{ "type": "paragraph" }] }, "expected": [] },
+  {
+    "description": "image and imageResize, in document order, nested ones included",
+    "input": {
+      "type": "doc",
+      "content": [
+        { "type": "image", "attrs": { "src": "https://a.com/1.png" } },
+        {
+          "type": "blockquote",
+          "content": [{ "type": "imageResize", "attrs": { "src": "https://a.com/2.png" } }]
+        },
+        { "type": "image", "attrs": { "src": "data:image/png;base64,iVBORw0KGgo=" } }
+      ]
+    },
+    "expected": ["https://a.com/1.png", "https://a.com/2.png", "data:image/png;base64,iVBORw0KGgo="]
+  },
+  {
+    "description": "the stored src, not checked like when rendered",
+    "input": { "type": "doc", "content": [{ "type": "image", "attrs": { "src": "javascript:alert(1)" } }] },
+    "expected": ["javascript:alert(1)"]
+  },
+  {
+    "description": "no src, empty src, src that isn't a string, other node types",
+    "input": {
+      "type": "doc",
+      "content": [
+        { "type": "image" },
+        { "type": "image", "attrs": { "src": "" } },
+        { "type": "imageResize", "attrs": { "src": 12 } },
+        { "type": "youtube", "attrs": { "src": "https://youtu.be/abc" } },
+        { "type": "imageUpload", "attrs": { "src": "https://a.com/pending.png" } }
+      ]
+    },
+    "expected": []
+  },
+  {
+    "description": "content that isn't a list, null children",
+    "input": { "type": "doc", "content": [null, { "type": "paragraph", "content": "x" }, { "type": "image", "attrs": { "src": "a.png" } }] },
+    "expected": ["a.png"]
+  }
+]

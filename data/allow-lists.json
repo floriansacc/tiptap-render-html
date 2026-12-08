@@ -1,0 +1,29 @@
+{
+  "linkSchemes": ["http", "https", "mailto", "tel"],
+  "imageSchemes": ["http", "https"],
+  "youtubeHosts": [
+    "youtube.com",
+    "www.youtube.com",
+    "m.youtube.com",
+    "youtu.be",
+    "youtube-nocookie.com",
+    "www.youtube-nocookie.com"
+  ],
+  "imageStyleProperties": {
+    "width": "dimensions",
+    "height": "dimensions",
+    "max-width": "dimensions",
+    "display": ["block", "inline-block", "inline", "flex"],
+    "float": ["left", "right", "none"],
+    "margin": "dimensions",
+    "margin-top": "dimensions",
+    "margin-right": "dimensions",
+    "margin-bottom": "dimensions",
+    "margin-left": "dimensions",
+    "padding": "dimensions",
+    "padding-top": "dimensions",
+    "padding-right": "dimensions",
+    "padding-bottom": "dimensions",
+    "padding-left": "dimensions"
+  }
+}

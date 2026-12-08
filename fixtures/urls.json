@@ -1,0 +1,28 @@
+{
+  "description": "link: a link href (linkSchemes). image: an image src (imageSchemes, data:image/ allowed). The expected url is absolute: the JS check keeps a relative url as it is (the browser resolves it against the page), the Dart check resolves it against base.",
+  "base": "https://example.com",
+  "cases": [
+    { "input": "https://pub.dev/x", "link": "https://pub.dev/x", "image": "https://pub.dev/x" },
+    { "input": "  http://example.org/a.png  ", "link": "http://example.org/a.png", "image": "http://example.org/a.png" },
+    { "input": "HTTPS://pub.dev/x", "link": "https://pub.dev/x", "image": "https://pub.dev/x" },
+    { "input": "mailto:a@b.c", "link": "mailto:a@b.c", "image": null },
+    { "input": "tel:0212345678", "link": "tel:0212345678", "image": null },
+    { "input": "javascript:alert(1)", "link": null, "image": null },
+    { "input": "java\tscript:alert(1)", "link": null, "image": null },
+    { "input": "java\nscript:alert(1)", "link": null, "image": null },
+    { "input": " JAVASCRIPT:alert(1)", "link": null, "image": null },
+    { "input": "\u0001javascript:alert(1)", "link": null, "image": null },
+    { "input": "vbscript:x", "link": null, "image": null },
+    { "input": "data:text/html,x", "link": null, "image": null },
+    { "input": "data:image/png;base64,iVBORw0KGgo=", "link": null, "image": "data:image/png;base64,iVBORw0KGgo=" },
+    { "input": "ftp://x/a.png", "link": null, "image": null },
+    { "input": "/blog/12", "link": "https://example.com/blog/12", "image": "https://example.com/blog/12" },
+    { "input": "?q=1", "link": "https://example.com?q=1", "image": "https://example.com?q=1" },
+    { "input": "//cdn.example.org/a", "link": "https://cdn.example.org/a", "image": "https://cdn.example.org/a" },
+    { "input": "https://a.com/a b", "link": "https://a.com/a%20b", "image": "https://a.com/a%20b" },
+    { "input": "   ", "link": null, "image": null },
+    { "input": "", "link": null, "image": null },
+    { "input": null, "link": null, "image": null },
+    { "input": 12, "link": null, "image": null }
+  ]
+}

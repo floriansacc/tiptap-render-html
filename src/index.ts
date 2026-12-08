@@ -9,6 +9,7 @@ import {
   sanitizeUrl,
   toPositiveNumber,
 } from "./values.js";
+import contentTypes from "../data/content-types.json" with { type: "json" };
 
 /*
  * Renders the tiptap JSON of a blog / notice / faq to HTML, shown with `v-html`.
@@ -45,6 +46,15 @@ const YOUTUBE_EMBED_URL =
 
 // --- rendering ------------------------------------------------------------
 
+// the marks that only wrap the text, inner → outer; `textStyle` (its color) and `link` come around them all
+const WRAPPING_MARKS: [type: string, wrap: (html: string, colorStyle: string) => string][] = [
+  ["code", (html, colorStyle) => `<code${colorStyle}>${html}</code>`],
+  ["strike", (html) => `<s>${html}</s>`],
+  ["underline", (html) => `<u>${html}</u>`],
+  ["italic", (html) => `<em>${html}</em>`],
+  ["bold", (html, colorStyle) => `<strong${colorStyle}>${html}</strong>`],
+];
+
 /**
  * Renders a text node with its marks, nested in a fixed order (outer → inner):
  * link > textStyle span > bold > italic > underline > strike > code.
@@ -66,11 +76,9 @@ function renderText(node: any): string {
   const colorStyle = color ? ` style="color: ${escapeHtml(color)}"` : "";
 
   let html = escapeHtml(raw);
-  if (hasMark("code")) html = `<code${colorStyle}>${html}</code>`;
-  if (hasMark("strike")) html = `<s>${html}</s>`;
-  if (hasMark("underline")) html = `<u>${html}</u>`;
-  if (hasMark("italic")) html = `<em>${html}</em>`;
-  if (hasMark("bold")) html = `<strong${colorStyle}>${html}</strong>`;
+  for (const [type, wrap] of WRAPPING_MARKS) {
+    if (hasMark(type)) html = wrap(html, colorStyle);
+  }
 
   const linkMark = marks.find((m) => m?.type === "link");
   // a link with a blocked url (javascript:...) is rendered as plain text
@@ -87,41 +95,51 @@ function renderText(node: any): string {
   return html;
 }
 
-function renderNode(node: any): string {
-  if (!node || typeof node !== "object") return "";
+function renderImage(node: any): string {
+  const src = sanitizeUrl(node.attrs?.src, IMAGE_SCHEMES, {
+    allowDataImage: true,
+  });
+  if (!src) return "";
 
-  switch (node.type) {
-    case "doc":
-      return renderChildren(node);
+  const { alt, title } = node.attrs;
+  const width = toPositiveNumber(node.attrs.width);
+  const height = toPositiveNumber(node.attrs.height);
+  const sizeAttrs = `${width ? ` width="${width}"` : ""}${height ? ` height="${height}"` : ""}`;
+  const titleAttr =
+    typeof title === "string" && title ? ` title="${escapeHtml(title)}"` : "";
 
-    case "paragraph": {
-      const inner = renderChildren(node);
-      return `<p${getAlignStyle(node)}>${inner || "<br>"}</p>`;
-    }
+  return `
+        <div${getAlignStyle(node)}>
+          <img src="${escapeHtml(src)}" alt="${escapeHtml(String(alt ?? ""))}"${titleAttr}${sizeAttrs} style="display: inline-block; max-width: 100%; height: auto;" />
+        </div>`;
+}
 
-    case "heading": {
-      const inner = renderChildren(node);
-      const level = Number(node.attrs?.level);
-      // the level goes in the tag name: anything else than 1-6 falls back to a paragraph
-      const tag =
-        Number.isInteger(level) && level >= 1 && level <= 6 ? `h${level}` : "p";
-      return `<${tag}${getAlignStyle(node)}>${inner || "<br>"}</${tag}>`;
-    }
+function renderImageResize(node: any): string {
+  const src = sanitizeUrl(node.attrs?.src, IMAGE_SCHEMES, {
+    allowDataImage: true,
+  });
+  if (!src) return "";
 
-    case "text":
-      return renderText(node);
+  const width = toPositiveNumber(node.attrs.width);
+  return `
+        <div style="${escapeHtml(sanitizeImageStyle(node.attrs.wrapperStyle))}">
+          <div style="${escapeHtml(sanitizeImageStyle(node.attrs.containerStyle))}">
+            <img src="${escapeHtml(src)}" alt="${escapeHtml(String(node.attrs.alt ?? ""))}"${width ? ` width="${width}"` : ""} />
+          </div>
+        </div>`;
+}
 
-    case "youtube": {
-      // the embed url is rebuilt from the video id, never taken from `src`
-      const videoId = getYoutubeVideoId(node.attrs?.src);
-      if (!videoId) return "";
+function renderYoutube(node: any): string {
+  // the embed url is rebuilt from the video id, never taken from `src`
+  const videoId = getYoutubeVideoId(node.attrs?.src);
+  if (!videoId) return "";
 
-      const start = toPositiveNumber(node.attrs?.start);
-      const embedUrl = `https://www.youtube.com/embed/${videoId}${start ? `?start=${Math.floor(start)}` : ""}`;
-      const width = toPositiveNumber(node.attrs?.width) ?? 640;
-      const height = toPositiveNumber(node.attrs?.height) ?? 480;
+  const start = toPositiveNumber(node.attrs?.start);
+  const embedUrl = `https://www.youtube.com/embed/${videoId}${start ? `?start=${Math.floor(start)}` : ""}`;
+  const width = toPositiveNumber(node.attrs?.width) ?? 640;
+  const height = toPositiveNumber(node.attrs?.height) ?? 480;
 
-      return `
+  return `
         <div style="display: flex; justify-content: center; margin: 1rem 0;">
           <iframe
             src="${embedUrl}"
@@ -132,74 +150,67 @@ function renderNode(node: any): string {
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           ></iframe>
         </div>`;
-    }
+}
 
-    // plain tiptap image, created when pasting content with <img> (ex: external page, badges)
-    case "image": {
-      const src = sanitizeUrl(node.attrs?.src, IMAGE_SCHEMES, {
-        allowDataImage: true,
-      });
-      if (!src) return "";
-
-      const { alt, title } = node.attrs;
-      const width = toPositiveNumber(node.attrs.width);
-      const height = toPositiveNumber(node.attrs.height);
-      const sizeAttrs = `${width ? ` width="${width}"` : ""}${height ? ` height="${height}"` : ""}`;
-      const titleAttr =
-        typeof title === "string" && title
-          ? ` title="${escapeHtml(title)}"`
-          : "";
-
-      return `
-        <div${getAlignStyle(node)}>
-          <img src="${escapeHtml(src)}" alt="${escapeHtml(String(alt ?? ""))}"${titleAttr}${sizeAttrs} style="display: inline-block; max-width: 100%; height: auto;" />
-        </div>`;
-    }
-
-    case "imageResize": {
-      const src = sanitizeUrl(node.attrs?.src, IMAGE_SCHEMES, {
-        allowDataImage: true,
-      });
-      if (!src) return "";
-
-      const width = toPositiveNumber(node.attrs.width);
-      return `
-        <div style="${escapeHtml(sanitizeImageStyle(node.attrs.wrapperStyle))}">
-          <div style="${escapeHtml(sanitizeImageStyle(node.attrs.containerStyle))}">
-            <img src="${escapeHtml(src)}" alt="${escapeHtml(String(node.attrs.alt ?? ""))}"${width ? ` width="${width}"` : ""} />
-          </div>
-        </div>`;
-    }
-
-    case "bulletList":
-      return `<ul>${renderChildren(node)}</ul>`;
-
-    case "orderedList": {
+// a Map, not an object: a `type` like "constructor" would find a function on an object's prototype
+const NODE_RENDERERS = new Map<string, (node: any) => string>([
+  ["doc", (node) => renderChildren(node)],
+  [
+    "paragraph",
+    (node) => `<p${getAlignStyle(node)}>${renderChildren(node) || "<br>"}</p>`,
+  ],
+  [
+    "heading",
+    (node) => {
+      const level = Number(node.attrs?.level);
+      // the level goes in the tag name: anything else than 1-6 falls back to a paragraph
+      const tag =
+        Number.isInteger(level) && level >= 1 && level <= 6 ? `h${level}` : "p";
+      return `<${tag}${getAlignStyle(node)}>${renderChildren(node) || "<br>"}</${tag}>`;
+    },
+  ],
+  ["text", renderText],
+  ["youtube", renderYoutube],
+  // plain tiptap image, created when pasting content with <img> (ex: external page, badges)
+  ["image", renderImage],
+  ["imageResize", renderImageResize],
+  ["bulletList", (node) => `<ul>${renderChildren(node)}</ul>`],
+  [
+    "orderedList",
+    (node) => {
       // tiptap stores the first number as `start` (1 by default), the html default too
       const start = node.attrs?.start;
       const startAttr =
         Number.isSafeInteger(start) && start !== 1 ? ` start="${start}"` : "";
       return `<ol${startAttr}>${renderChildren(node)}</ol>`;
-    }
+    },
+  ],
+  ["listItem", (node) => `<li>${renderChildren(node)}</li>`],
+  ["blockquote", (node) => `<blockquote>${renderChildren(node)}</blockquote>`],
+  // the text nodes already escape
+  ["codeBlock", (node) => `<pre><code>${renderChildren(node)}</code></pre>`],
+  ["hardBreak", () => `<br>`],
+  ["horizontalRule", () => `<hr>`],
+  // the placeholder of an image still uploading in the admin editor: nothing to show yet
+  ["imageUpload", () => ""],
+]);
 
-    case "listItem":
-      return `<li>${renderChildren(node)}</li>`;
+/** The node types the renderer handles (any other renders its children only), as listed in data/content-types.json */
+export const RENDERED_NODE_TYPES: readonly string[] = [...NODE_RENDERERS.keys()];
 
-    case "blockquote":
-      return `<blockquote>${renderChildren(node)}</blockquote>`;
+/** The mark types the renderer handles (any other is ignored), as listed in data/content-types.json */
+export const RENDERED_MARK_TYPES: readonly string[] = [
+  ...WRAPPING_MARKS.map(([type]) => type),
+  "textStyle",
+  "link",
+];
 
-    case "codeBlock":
-      return `<pre><code>${renderChildren(node)}</code></pre>`; // text node already escapes
+function renderNode(node: any): string {
+  if (!node || typeof node !== "object") return "";
 
-    case "hardBreak":
-      return `<br>`;
-
-    case "horizontalRule":
-      return `<hr>`;
-
-    default:
-      return renderChildren(node);
-  }
+  const render =
+    typeof node.type === "string" ? NODE_RENDERERS.get(node.type) : undefined;
+  return render ? render(node) : renderChildren(node);
 }
 
 function renderChildren(node: any): string {
@@ -243,12 +254,12 @@ export function renderBlogContent(json: string): string {
   return sanitizeHtml(renderNode(JSON.parse(json)));
 }
 
-/** The `src` of every image (`image`, `imageResize`), as stored: not checked like when rendered */
 // the JSON can hold anything: a node is an object, not null, a string or an array
 function isNode(node: unknown): node is Record<string, any> {
   return typeof node === "object" && node !== null && !Array.isArray(node);
 }
 
+/** The `src` of every image (`image`, `imageResize`), as stored: not checked like when rendered */
 export function extractImageUrls(node: any): string[] {
   if (!isNode(node)) return [];
 
@@ -267,18 +278,7 @@ export function extractImageUrls(node: any): string[] {
 }
 
 // nodes that are empty when they have no children: containers, line break, and the pending upload placeholder
-const NON_CONTENT_NODE_TYPES = [
-  "doc",
-  "paragraph",
-  "heading",
-  "blockquote",
-  "bulletList",
-  "orderedList",
-  "listItem",
-  "codeBlock",
-  "hardBreak",
-  "imageUpload",
-];
+const EMPTY_NODE_TYPES: readonly string[] = contentTypes.emptyNodeTypes;
 
 /**
  * True if the editor JSON has visible content (non blank text, image, youtube, horizontal rule...).
@@ -291,5 +291,5 @@ export function hasVisibleContent(node: any): boolean {
   if (Array.isArray(node.content) && node.content.length)
     return node.content.some(hasVisibleContent);
 
-  return !NON_CONTENT_NODE_TYPES.includes(node.type);
+  return !EMPTY_NODE_TYPES.includes(node.type);
 }

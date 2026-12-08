@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/src/index.d.ts",
       "import": "./dist/src/index.js"
+    },
+    "./editor": {
+      "types": "./dist/src/editor.d.ts",
+      "import": "./dist/src/editor.js"
     }
   },
   "files": [
@@ -31,16 +35,58 @@
   "keywords": [
     "tiptap",
     "html",
-    "renderer"
+    "renderer",
+    "flutter",
+    "dart"
   ],
   "license": "MIT",
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "devDependencies": {
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/extension-text-align": "^3.35.2",
+    "@tiptap/extension-text-style": "^3.35.2",
+    "@tiptap/extension-youtube": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "tiptap-extension-resize-image": "^1.5.1",
     "typescript": "^5.5.0"
   },
   "dependencies": {
     "isomorphic-dompurify": "^4.7.0"
+  },
+  "peerDependencies": {
+    "@tiptap/core": "^3.0.0",
+    "@tiptap/extension-image": "^3.0.0",
+    "@tiptap/extension-text-align": "^3.0.0",
+    "@tiptap/extension-text-style": "^3.0.0",
+    "@tiptap/extension-youtube": "^3.0.0",
+    "@tiptap/starter-kit": "^3.0.0",
+    "tiptap-extension-resize-image": "^1.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@tiptap/core": {
+      "optional": true
+    },
+    "@tiptap/extension-image": {
+      "optional": true
+    },
+    "@tiptap/extension-text-align": {
+      "optional": true
+    },
+    "@tiptap/extension-text-style": {
+      "optional": true
+    },
+    "@tiptap/extension-youtube": {
+      "optional": true
+    },
+    "@tiptap/starter-kit": {
+      "optional": true
+    },
+    "tiptap-extension-resize-image": {
+      "optional": true
+    }
   }
 }

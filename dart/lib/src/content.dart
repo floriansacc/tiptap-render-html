@@ -1,20 +1,6 @@
 // Helpers on a whole Tiptap JSON tree (as given by `jsonDecode`), like the
 // `hasVisibleContent` and `extractImageUrls` exports of the JS package.
-
-// nodes that are empty when they have no children: containers, line break,
-// and the pending upload placeholder
-const List<String> _nonContentNodeTypes = [
-  'doc',
-  'paragraph',
-  'heading',
-  'blockquote',
-  'bulletList',
-  'orderedList',
-  'listItem',
-  'codeBlock',
-  'hardBreak',
-  'imageUpload',
-];
+import 'content_types.g.dart' show emptyNodeTypes;
 
 /// True if the Tiptap JSON has visible content (non blank text, image,
 /// youtube, horizontal rule…). Empty paragraphs, headings, lists, hard breaks
@@ -35,7 +21,7 @@ bool hasVisibleContent(Object? node) {
     return content.any(hasVisibleContent);
   }
 
-  return !_nonContentNodeTypes.contains(node['type']);
+  return !emptyNodeTypes.contains(node['type']);
 }
 
 /// The `src` of every image (`image`, `imageResize`) of the Tiptap JSON, in

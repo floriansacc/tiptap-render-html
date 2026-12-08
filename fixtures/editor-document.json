@@ -1,0 +1,149 @@
+{
+  "description": "One of every node and mark of the editor extensions (src/editor.ts), with every attribute, as the editor stores it (the JS test checks it against their schema). imageUpload (the admin's upload placeholder) isn't one of them.",
+  "imageUrls": ["https://example.com/pasted.png", "https://example.com/inserted.png"],
+  "document": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "heading",
+        "attrs": { "textAlign": "center", "level": 2 },
+        "content": [{ "type": "text", "text": "Heading" }]
+      },
+      {
+        "type": "paragraph",
+        "attrs": { "textAlign": null },
+        "content": [
+          { "type": "text", "text": "plain " },
+          { "type": "text", "marks": [{ "type": "bold" }], "text": "bold " },
+          { "type": "text", "marks": [{ "type": "italic" }], "text": "italic " },
+          { "type": "text", "marks": [{ "type": "underline" }], "text": "underline " },
+          { "type": "text", "marks": [{ "type": "strike" }], "text": "strike " },
+          { "type": "text", "marks": [{ "type": "code" }], "text": "code" },
+          { "type": "hardBreak" },
+          {
+            "type": "text",
+            "marks": [{ "type": "textStyle", "attrs": { "color": "#f2545b" } }],
+            "text": "red "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://example.com/blog/12",
+                  "target": "_blank",
+                  "rel": "noopener noreferrer nofollow",
+                  "class": null,
+                  "title": null
+                }
+              }
+            ],
+            "text": "link "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "mailto:a@example.com",
+                  "target": "_blank",
+                  "rel": "noopener noreferrer nofollow",
+                  "class": null,
+                  "title": null
+                }
+              },
+              { "type": "textStyle", "attrs": { "color": "#00a0f6" } },
+              { "type": "bold" },
+              { "type": "italic" },
+              { "type": "strike" },
+              { "type": "underline" }
+            ],
+            "text": "every mark but code"
+          }
+        ]
+      },
+      {
+        "type": "blockquote",
+        "content": [
+          {
+            "type": "paragraph",
+            "attrs": { "textAlign": "justify" },
+            "content": [{ "type": "text", "text": "quote" }]
+          }
+        ]
+      },
+      {
+        "type": "bulletList",
+        "content": [
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "attrs": { "textAlign": null },
+                "content": [{ "type": "text", "text": "bullet" }]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "orderedList",
+        "attrs": { "start": 3, "type": null },
+        "content": [
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "attrs": { "textAlign": null },
+                "content": [{ "type": "text", "text": "third" }]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "codeBlock",
+        "attrs": { "language": null },
+        "content": [{ "type": "text", "text": "const a = 1 < 2;" }]
+      },
+      { "type": "horizontalRule" },
+      {
+        "type": "image",
+        "attrs": {
+          "textAlign": "center",
+          "src": "https://example.com/pasted.png",
+          "alt": "pasted",
+          "title": null,
+          "width": null,
+          "height": null
+        }
+      },
+      {
+        "type": "imageResize",
+        "attrs": {
+          "src": "https://example.com/inserted.png",
+          "alt": null,
+          "title": null,
+          "width": null,
+          "height": null,
+          "containerStyle": "width: 300px; height: auto; cursor: pointer; margin: 0 auto;",
+          "wrapperStyle": "display: flex; margin: 0;"
+        }
+      },
+      {
+        "type": "youtube",
+        "attrs": {
+          "src": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          "start": 12,
+          "width": 640,
+          "height": 480
+        }
+      },
+      { "type": "paragraph", "attrs": { "textAlign": null } }
+    ]
+  }
+}

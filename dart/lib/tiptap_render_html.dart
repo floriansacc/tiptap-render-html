@@ -4,4 +4,5 @@ library;
 
 export 'src/content.dart' show extractImageUrls, hasVisibleContent;
 export 'src/css_named_colors.dart' show cssNamedColors;
+export 'src/rich_text_schema.dart' show RichTextSchema;
 export 'src/rich_text_values.dart' show RichTextValues;

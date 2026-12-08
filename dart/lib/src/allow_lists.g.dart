@@ -1,5 +1,5 @@
 // GENERATED from data/allow-lists.json, do not edit.
-// Run `dart run tool/generate_allow_lists.dart` from dart/.
+// Run `dart run tool/generate_data.dart` from dart/.
 
 /// The schemes of a link href.
 const List<String> linkSchemes = <String>['http', 'https', 'mailto', 'tel'];

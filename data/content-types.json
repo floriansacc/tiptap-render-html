@@ -1,0 +1,32 @@
+{
+  "nodeTypes": [
+    "doc",
+    "paragraph",
+    "text",
+    "heading",
+    "blockquote",
+    "bulletList",
+    "orderedList",
+    "listItem",
+    "codeBlock",
+    "hardBreak",
+    "horizontalRule",
+    "image",
+    "imageResize",
+    "youtube",
+    "imageUpload"
+  ],
+  "markTypes": ["bold", "italic", "underline", "strike", "code", "link", "textStyle"],
+  "emptyNodeTypes": [
+    "doc",
+    "paragraph",
+    "heading",
+    "blockquote",
+    "bulletList",
+    "orderedList",
+    "listItem",
+    "codeBlock",
+    "hardBreak",
+    "imageUpload"
+  ]
+}

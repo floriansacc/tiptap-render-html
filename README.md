@@ -2,10 +2,10 @@
 
 Render Tiptap JSON content to HTML, and check its values the same way from Dart / Flutter.
 
-- the JS package (repository root): renders the Tiptap JSON to sanitized HTML
+- the JS package (repository root): renders the Tiptap JSON to sanitized HTML (`tiptap-render-html`), and gives the Tiptap extensions of the editor that writes it (`tiptap-render-html/editor`)
 - the Dart package ([`dart/`](dart)): the same value checks, for a Flutter renderer of the same JSON. Pure Dart, no Flutter dependency
 
-Both read their allow-lists (link and image schemes, YouTube hosts, image style properties) from [`data/allow-lists.json`](data/allow-lists.json), and run the same test cases from [`fixtures/`](fixtures).
+Both read their allow-lists (link and image schemes, YouTube hosts, image style properties) from [`data/allow-lists.json`](data/allow-lists.json) and the node and mark types a renderer handles from [`data/content-types.json`](data/content-types.json), and run the same test cases from [`fixtures/`](fixtures). [`fixtures/editor-document.json`](fixtures/editor-document.json) holds one of every node and mark of the editor extensions: the tests fail when a renderer doesn't handle one.
 
 ## JS
 
@@ -46,6 +46,37 @@ Returns the `src` of every `image` and `imageResize` node in a parsed Tiptap nod
 #### `hasVisibleContent(node)`
 
 Returns `true` if a parsed Tiptap node tree has visible content (non-blank text, image, YouTube embed, horizontal rule...). Empty paragraphs, headings, lists, hard breaks and pending `imageUpload` placeholders don't count.
+
+#### `RENDERED_NODE_TYPES`, `RENDERED_MARK_TYPES`
+
+The node and mark types the renderer handles. Any other node renders its children only, any other mark is ignored.
+
+### Editor extensions
+
+`tiptap-render-html/editor` gives the Tiptap extensions of the editor, so the editor only writes what the renderers handle. Its Tiptap packages are optional peer dependencies: install them to use it (the renderer entry needs none of them).
+
+```sh
+npm install @tiptap/core @tiptap/pm @tiptap/starter-kit @tiptap/extension-image @tiptap/extension-text-align @tiptap/extension-text-style @tiptap/extension-youtube tiptap-extension-resize-image
+```
+
+- `editorExtensions(options?)`: the full editor. StarterKit, `Image` (a pasted `<img>`), `tiptap-extension-resize-image` (an inserted image), `TextAlign` on heading / paragraph / image, `TextStyle` and `Color`, and `Youtube` (privacy-enhanced mode, no controls, no keyboard controls, Korean interface)
+- `compactEditorExtensions(options?)`: the compact editor (a short text in a form). StarterKit, `TextStyle` and `Color`
+
+`options.starterKit` gives the StarterKit options (default `{}`), or `false` to leave StarterKit out, for a host that adds it itself. The image upload and the editor UI aren't included.
+
+With Nuxt UI's `UEditor`, which adds StarterKit itself, as well as `Image` and `Mention` by default:
+
+```vue
+<UEditor
+  :extensions="compact
+    ? compactEditorExtensions({ starterKit: false })
+    : [imageUploadExtension, ...editorExtensions({ starterKit: false })]"
+  :starter-kit="{}"
+  :image="false"
+  :mention="false"
+  content-type="json"
+/>
+```
 
 ## Dart / Flutter
 
@@ -95,7 +126,13 @@ final int? argb = RichTextValues.color(attrs['color']);
 
 final bool visible = hasVisibleContent(json);
 final List<String> images = extractImageUrls(json);
+
+// the node and mark types to handle, the same as the JS renderer
+final List<String> nodeTypes = RichTextSchema.nodeTypes;
+final List<String> markTypes = RichTextSchema.markTypes;
 ```
+
+A test of the Flutter renderer can go through `RichTextSchema.nodeTypes`: when the editor gets a new node type, it is added to `data/content-types.json` (the JS tests require it), and the Flutter test fails until the app handles it.
 
 `RichTextValues.color` parses hex, `rgb()` / `rgba()`, `hsl()` / `hsla()`, named colors and `transparent` (Dart only: the JS renderer passes the color to the browser).
 
@@ -106,8 +143,10 @@ npm test                  # builds, then runs test/*.test.js
 cd dart && dart test      # runs dart/test against the same fixtures
 ```
 
-After changing `data/allow-lists.json`, regenerate the Dart copy (a git dependency has no build step, so it is committed):
+After changing `data/*.json`, regenerate the Dart copy (a git dependency has no build step, so it is committed):
 
 ```sh
-cd dart && dart run tool/generate_allow_lists.dart
+cd dart && dart run tool/generate_data.dart
 ```
+
+After changing the editor extensions (`src/editor.ts`) or upgrading Tiptap, the JS tests check `fixtures/editor-document.json` against their schema: add any new node, mark or attribute there, then handle it in the renderer and list it in `data/content-types.json`.

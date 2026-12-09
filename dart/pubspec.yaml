@@ -1,13 +1,17 @@
 name: tiptap_render_html
 description: >-
   The value checks of tiptap-render-html for Dart and Flutter: urls, YouTube
-  video ids, image styles, numbers, CSS colors, and helpers on the Tiptap JSON.
-version: 1.3.0
+  video ids, image styles, numbers, CSS colors, helpers on the Tiptap JSON, and
+  Korean line breaking (keep-all).
+version: 1.4.0
 repository: https://github.com/floriansacc/tiptap-render-html
 publish_to: none
 
 environment:
   sdk: ^3.5.0
+
+dependencies:
+  characters: ^1.4.0
 
 dev_dependencies:
   test: ^1.31.0

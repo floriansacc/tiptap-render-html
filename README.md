@@ -12,7 +12,7 @@ Both read their allow-lists (link and image schemes, YouTube hosts, image style 
 ### Install
 
 ```sh
-npm install floriansacc/tiptap-render-html#1.3.0
+npm install floriansacc/tiptap-render-html#1.4.0
 ```
 
 ### Usage
@@ -68,9 +68,11 @@ With Nuxt UI's `UEditor`, which adds StarterKit itself, as well as `Image` and `
 
 ```vue
 <UEditor
-  :extensions="compact
-    ? compactEditorExtensions({ starterKit: false })
-    : [imageUploadExtension, ...editorExtensions({ starterKit: false })]"
+  :extensions="
+    compact
+      ? compactEditorExtensions({ starterKit: false })
+      : [imageUploadExtension, ...editorExtensions({ starterKit: false })]
+  "
   :starter-kit="{}"
   :image="false"
   :mention="false"
@@ -90,7 +92,7 @@ dependencies:
     git:
       url: https://github.com/floriansacc/tiptap-render-html.git
       path: dart
-      ref: 1.3.0
+      ref: 1.4.0
 ```
 
 `ref` is a tag (or a branch / commit) of this repository: pin it, so the checks only change when you bump it.
@@ -135,6 +137,20 @@ final List<String> markTypes = RichTextSchema.markTypes;
 A test of the Flutter renderer can go through `RichTextSchema.nodeTypes`: when the editor gets a new node type, it is added to `data/content-types.json` (the JS tests require it), and the Flutter test fails until the app handles it.
 
 `RichTextValues.color` parses hex, `rgb()` / `rgba()`, `hsl()` / `hsla()`, named colors and `transparent` (Dart only: the JS renderer passes the color to the browser).
+
+### Korean line breaking (`keep-all`)
+
+Flutter has no CSS `word-break: keep-all`: it breaks a line between any two Korean syllables. `keepAll` puts an invisible word joiner (U+2060, `wordJoiner`) between the letters a line could break between (at least one of them Korean, Chinese or Japanese), so lines only break at spaces and punctuation:
+
+```dart
+Text(keepAll('안녕하세요 반갑습니다'));
+
+// the texts of one paragraph's spans, in order: also joins a word split
+// between two spans, like `**굵게**입니다`
+final List<String> runs = keepAllRuns(['굵게', '입니다']);
+```
+
+Call it once when building the spans, not on every build. A word longer than the line is still cut where it overflows, and selected text is copied with the joiners.
 
 ## Development
 
